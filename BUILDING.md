@@ -73,10 +73,12 @@ In the *build* directory:
 ### Requirements
 
 - C++ compiler: MinGW, GCC or Clang (MSVC doesn't work yet)
-- CMake 3.9+
-- boost (Linux only)
-- liblua5.3 (non Windows only)
+- CMake 3.18+
+- Python 3 (generates the embedded resources and translations)
+- boost 1.81+ (Linux only)
+- liblua5.4 (non Windows only)
 - libarchive (non Windows only)
+- pkg-config (Linux only)
 - libsystemd (Linux only)
 
 ### Common
@@ -106,7 +108,7 @@ For *Debug builds* see Client section of MinGW
 ### Linux
 
 Install dependecies, for Ubuntu:
-- `sudo apt install libboost-dev libboost-program-options-dev liblua5.3-dev zlib1g-dev libarchive-dev` (required)
+- `sudo apt install cmake pkg-config python3 libboost-dev libboost-program-options-dev libboost-url-dev liblua5.4-dev zlib1g-dev libarchive-dev` (required)
 - `sudo apt install libsystemd-dev` (optional, for serial port listing)
 
 In the *build* directory:
