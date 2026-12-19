@@ -28,12 +28,14 @@
 #include "multipleunit.hpp"
 #include "freightwagon.hpp"
 #include "tankwagon.hpp"
+#include "passengercar.hpp"
 
 std::span<const std::string_view> RailVehicles::classList()
 {
   static constexpr auto classes = makeArray(
     Locomotive::classId,
     MultipleUnit::classId,
+    PassengerCar::classId,
     FreightWagon::classId,
     TankWagon::classId
   );
@@ -46,6 +48,8 @@ std::shared_ptr<RailVehicle> RailVehicles::create(World& world, std::string_view
     return Locomotive::create(world, id);
   if(classId == MultipleUnit::classId)
     return MultipleUnit::create(world, id);
+  if(classId == PassengerCar::classId)
+    return PassengerCar::create(world, id);
   if(classId == FreightWagon::classId)
     return FreightWagon::create(world, id);
   if(classId == TankWagon::classId)

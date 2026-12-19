@@ -513,7 +513,7 @@
     },
     {
         "term": "class_id:vehicle.rail.freight_wagon",
-        "definition": "Freight wagon"
+        "definition": "Freight car"
     },
     {
         "term": "class_id:vehicle.rail.locomotive",
@@ -524,8 +524,12 @@
         "definition": "Multiple unit"
     },
     {
+        "term": "class_id:vehicle.rail.passenger_car",
+        "definition": "Passenger car"
+    },
+    {
         "term": "class_id:vehicle.rail.tank_wagon",
-        "definition": "Tank wagon"
+        "definition": "Tank car"
     },
     {
         "term": "clock:day",

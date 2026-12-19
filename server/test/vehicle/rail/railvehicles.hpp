@@ -25,12 +25,14 @@
 
 #include "../../../src/vehicle/rail/locomotive.hpp"
 #include "../../../src/vehicle/rail/multipleunit.hpp"
+#include "../../../src/vehicle/rail/passengercar.hpp"
 #include "../../../src/vehicle/rail/freightwagon.hpp"
 #include "../../../src/vehicle/rail/tankwagon.hpp"
 
 #define RAIL_VEHICLES \
   Locomotive, \
   MultipleUnit, \
+  PassengerCar, \
   FreightWagon, \
   TankWagon
 
