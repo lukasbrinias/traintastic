@@ -34,7 +34,7 @@ class ServerLogWidget final : public QTableView
   private:
     inline static QString settingColumSizes = QStringLiteral("server_log/column_sizes");
 
-    ServerLogTableModel* m_model;
+    std::shared_ptr<ServerLogTableModel> m_model;
     bool m_stickToBottom = true;
 
     void updateStickToBottom();

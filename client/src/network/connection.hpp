@@ -90,6 +90,7 @@ class Connection : public QObject, public std::enable_shared_from_this<Connectio
     int m_worldRequestId;
     ObjectPtr m_world;
     ServerLogTableModel* m_serverLogTableModel;
+    std::weak_ptr<ServerLogTableModel> m_sharedServerLogTableModel;
     QMap<Handle, std::weak_ptr<Object>> m_objects;
     std::unordered_map<Handle, uint32_t> m_handleCounter;
     std::unordered_map<Handle, std::unique_ptr<Object>> m_requestForRelease;
@@ -137,6 +138,8 @@ class Connection : public QObject, public std::enable_shared_from_this<Connectio
     QString worldUUID() const;
 
     void serverLog(ServerLogTableModel& model, bool enable);
+    //! The server log, shared by all widgets that show it; the server sends it only to one model.
+    std::shared_ptr<ServerLogTableModel> serverLogTableModel();
 
     [[nodiscard]] int createObject(const QString& classId, std::function<void(const ObjectPtr&, std::optional<const Error>)> callback);
 

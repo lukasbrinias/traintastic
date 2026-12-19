@@ -219,6 +219,17 @@ QString Connection::worldUUID() const
   return p->toString();
 }
 
+std::shared_ptr<ServerLogTableModel> Connection::serverLogTableModel()
+{
+  auto model = m_sharedServerLogTableModel.lock();
+  if(!model)
+  {
+    model = std::make_shared<ServerLogTableModel>(shared_from_this());
+    m_sharedServerLogTableModel = model;
+  }
+  return model;
+}
+
 void Connection::serverLog(ServerLogTableModel& model, bool enable)
 {
   assert(enable || m_serverLogTableModel == &model);

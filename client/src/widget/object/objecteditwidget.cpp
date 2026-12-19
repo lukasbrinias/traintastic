@@ -31,6 +31,7 @@
 #include "../../network/method.hpp"
 #include "../interfaceitemnamelabel.hpp"
 #include "../propertycheckbox.hpp"
+#include "../interfaceconnectwidget.hpp"
 #include "../propertycombobox.hpp"
 #include "../objectpropertycombobox.hpp"
 #include "../propertyspinbox.hpp"
@@ -134,7 +135,12 @@ void ObjectEditWidget::buildForm()
             else if(!property->isWritable())
               w = new PropertyValueLabel(*property, this);
             else if(property->type() == ValueType::Boolean)
-              w = new PropertyCheckBox(*property, this);
+            {
+              if(property->name() == "online" && m_object->classId().startsWith("interface."))
+                w = new InterfaceConnectWidget(m_object, *property, this);
+              else
+                w = new PropertyCheckBox(*property, this);
+            }
             else if(property->type() == ValueType::Integer)
             {
               w = createWidget(*property, this);

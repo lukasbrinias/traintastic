@@ -23,11 +23,12 @@
 #include <QHeaderView>
 #include <QSettings>
 #include <QScrollBar>
+#include "../network/connection.hpp"
 #include "../network/serverlogtablemodel.hpp"
 
 ServerLogWidget::ServerLogWidget(std::shared_ptr<Connection> connection, QWidget* parent)
   : QTableView(parent)
-  , m_model{new ServerLogTableModel(std::move(connection))}
+  , m_model{connection->serverLogTableModel()}
 {
   setVerticalScrollMode(QAbstractItemView::ScrollPerItem);
   setWordWrap(false);
@@ -41,9 +42,9 @@ ServerLogWidget::ServerLogWidget(std::shared_ptr<Connection> connection, QWidget
   connect(verticalScrollBar(), &QScrollBar::rangeChanged, [this]() { updateStickToBottom(); });
   connect(verticalScrollBar(), &QScrollBar::valueChanged, [this]() { updateStickToBottom(); });
 
-  setModel(m_model);
+  setModel(m_model.get());
 
-  connect(m_model, &ServerLogTableModel::rowCountChanged, this,
+  connect(m_model.get(), &ServerLogTableModel::rowCountChanged, this,
     [this]()
     {
       if(m_stickToBottom)

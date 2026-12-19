@@ -2476,6 +2476,14 @@
         "definition": "Server error %1"
     },
     {
+        "term": "qtapp.interface:connect",
+        "definition": "Connect"
+    },
+    {
+        "term": "qtapp.interface:disconnect",
+        "definition": "Disconnect"
+    },
+    {
         "term": "qtapp.mainmenu:about",
         "definition": "About"
     },
