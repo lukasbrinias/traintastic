@@ -24,6 +24,7 @@
 #define TRAINTASTIC_CLIENT_MDIAREA_HPP
 
 #include <QMdiArea>
+#include <QPointer>
 #include <list>
 
 class QPushButton;
@@ -32,14 +33,20 @@ class QSvgRenderer;
 class MdiArea : public QMdiArea
 {
   private:
+    static constexpr int snapThreshold = 8; //!< pixels
+
     std::list<std::pair<QAction*, QPushButton*>> m_backgroundActionButtons;
     QSvgRenderer* m_backgroundImage;
+    QPointer<QMdiSubWindow> m_dragWindow; //!< sub window under a move or resize
+    QRect m_dragStartGeometry;
 
     void updateButtonPositions();
+    void snapSubWindow(QMdiSubWindow* window);
 
   protected:
     void paintEvent(QPaintEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
+    bool eventFilter(QObject* watched, QEvent* event) override;
 
   public:
     MdiArea(QWidget* parent = nullptr);

@@ -21,6 +21,8 @@
  */
 
 #include "mdiarea.hpp"
+#include <QMdiSubWindow>
+#include <QMouseEvent>
 #include <QPushButton>
 #include <QAction>
 #include <QResizeEvent>
@@ -29,6 +31,7 @@
 #include <QStylePainter>
 #include <QStyleOptionButton>
 #include <QStyle>
+#include "utils/snapgeometry.hpp"
 
 class BigIconPushButton : public QPushButton
 {
@@ -70,6 +73,60 @@ MdiArea::MdiArea(QWidget* parent) :
   QMdiArea(parent),
   m_backgroundImage{new QSvgRenderer(QStringLiteral(":/backgroundimage.svg"), this)}
 {
+  // sub windows become children of the viewport, watch them for snapping:
+  viewport()->installEventFilter(this);
+}
+
+bool MdiArea::eventFilter(QObject* watched, QEvent* event)
+{
+  if(watched == viewport())
+  {
+    if(event->type() == QEvent::ChildAdded)
+    {
+      // a child may still be under construction here, so don't cast it yet;
+      // the filter below only acts on sub windows:
+      static_cast<QChildEvent*>(event)->child()->installEventFilter(this);
+    }
+  }
+  else if(auto* window = qobject_cast<QMdiSubWindow*>(watched))
+  {
+    // QMdiSubWindow moves and resizes itself on mouse events on its title bar
+    // and border; snap once the mouse button is released:
+    if(event->type() == QEvent::MouseButtonPress && static_cast<QMouseEvent*>(event)->button() == Qt::LeftButton)
+    {
+      m_dragWindow = window;
+      m_dragStartGeometry = window->geometry();
+    }
+    else if(event->type() == QEvent::MouseButtonRelease && window == m_dragWindow)
+    {
+      snapSubWindow(window);
+      m_dragWindow.clear();
+    }
+  }
+  return QMdiArea::eventFilter(watched, event);
+}
+
+void MdiArea::snapSubWindow(QMdiSubWindow* window)
+{
+  if(window->isMaximized() || window->isMinimized() || window->geometry() == m_dragStartGeometry)
+  {
+    return;
+  }
+
+  QVector<QRect> others;
+  for(auto* other : subWindowList())
+  {
+    if(other != window && other->isVisible() && !other->isMinimized() && !other->isMaximized())
+    {
+      others.append(other->geometry());
+    }
+  }
+
+  const QRect snapped = snapGeometry(m_dragStartGeometry, window->geometry(), viewport()->rect(), others, snapThreshold);
+  if(snapped != window->geometry())
+  {
+    window->setGeometry(snapped);
+  }
 }
 
 void MdiArea::addBackgroundAction(QAction* action)
