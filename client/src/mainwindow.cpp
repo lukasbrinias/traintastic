@@ -51,6 +51,7 @@
 #include "network/method.hpp"
 #include "network/error.hpp"
 #include "network/callmethod.hpp"
+#include "network/create/importrollingstock.hpp"
 #include "programming/lncv/lncvprogrammer.hpp"
 #include "settings/generalsettings.hpp"
 #include "subwindow/objectsubwindow.hpp"
@@ -246,6 +247,7 @@ MainWindow::MainWindow(QWidget* parent) :
           }
         }
       });
+    m_actionImportRollingStock = menu->addAction(Locale::tr("qtapp.mainmenu:import_rolling_stock") + "...", this, &MainWindow::importRollingStock);
     m_actionExportWorld = menu->addAction(Theme::getIcon("world_export"), Locale::tr("qtapp.mainmenu:export_world") + "...",
       [this]()
       {
@@ -698,6 +700,61 @@ void MainWindow::showLuaScriptsList()
   showObject("world.lua_scripts");
 }
 
+void MainWindow::importRollingStock()
+{
+  if(!m_world || m_importRollingStock)
+  {
+    return;
+  }
+
+  QSettings settings;
+  settings.beginGroup("import_rolling_stock");
+  const QString pathKey{"path"};
+
+  const QString filename = QFileDialog::getOpenFileName(
+    this,
+    Locale::tr("qtapp.mainmenu:import_rolling_stock"),
+    settings.value(pathKey, QStandardPaths::standardLocations(QStandardPaths::HomeLocation).first()).toString(),
+    "JSON (*.json)");
+  if(filename.isEmpty())
+  {
+    return;
+  }
+  settings.setValue(pathKey, QFileInfo(filename).absolutePath());
+
+  QFile file(filename);
+  if(!file.open(QIODevice::ReadOnly))
+  {
+    QMessageBox::critical(this, Locale::tr("qtapp.mainmenu:import_rolling_stock"), Locale::tr("qtapp.error:cant_read_from_file_x").arg(filename));
+    return;
+  }
+
+  QStringList errors;
+  RollingStock stock = parseRollingStock(file.readAll(), errors);
+  if(stock.vehicles.empty() && stock.trains.empty())
+  {
+    QMessageBox::critical(this, Locale::tr("qtapp.mainmenu:import_rolling_stock"), errors.join('\n'));
+    return;
+  }
+
+  m_importRollingStock = std::make_unique<ImportRollingStock>(m_world, std::move(stock));
+  connect(m_importRollingStock.get(), &ImportRollingStock::finished, this,
+    [this, parseErrors=errors](int vehicles, int trains, const QStringList& importErrors)
+    {
+      const QStringList allErrors = parseErrors + importErrors;
+      QString text = Locale::tr("qtapp.import_rolling_stock:created_x_vehicles_x_trains").arg(vehicles).arg(trains);
+      if(!allErrors.isEmpty())
+      {
+        text.append("\n\n").append(allErrors.join('\n'));
+      }
+      QMessageBox::information(this, Locale::tr("qtapp.mainmenu:import_rolling_stock"), text);
+      m_importRollingStock.release()->deleteLater(); // finished is emitted from within it
+      updateActions();
+    });
+  updateActions();
+  m_importRollingStock->start();
+}
+
 void MainWindow::connectToServer(const QString& url)
 {
   if(m_connection)
@@ -746,6 +803,7 @@ void MainWindow::worldChanged()
 {
   m_wizard.newWorld.reset();
   m_wizard.addInterface.reset();
+  m_importRollingStock.reset();
 
   if(m_world)
   {
@@ -1150,6 +1208,7 @@ void MainWindow::updateActions()
   m_actionCloseWorld->setEnabled(haveWorld);
   m_actionImportWorld->setEnabled(connected);
   m_actionExportWorld->setEnabled(haveWorld);
+  m_actionImportRollingStock->setEnabled(haveWorld && !m_importRollingStock);
 
   m_actionClock->setEnabled(haveWorld);
   m_actionServerLog->setEnabled(connected);

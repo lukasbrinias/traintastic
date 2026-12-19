@@ -2476,6 +2476,14 @@
         "definition": "Server error %1"
     },
     {
+        "term": "qtapp.import_rolling_stock:created_x_vehicles_x_trains",
+        "definition": "Created %1 vehicles and %2 trains."
+    },
+    {
+        "term": "qtapp.import_rolling_stock:edit_mode_required",
+        "definition": "Switch on edit mode to import rolling stock."
+    },
+    {
         "term": "qtapp.mainmenu:about",
         "definition": "About"
     },
@@ -2526,6 +2534,10 @@
     {
         "term": "qtapp.mainmenu:help",
         "definition": "Help"
+    },
+    {
+        "term": "qtapp.mainmenu:import_rolling_stock",
+        "definition": "Import rolling stock"
     },
     {
         "term": "qtapp.mainmenu:import_world",

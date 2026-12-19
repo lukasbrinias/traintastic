@@ -47,6 +47,7 @@ class AddInterfaceWizard;
 class NewBoardWizard;
 class WorldListDialog;
 class BlockHighlight;
+class ImportRollingStock;
 
 class MainWindow final : public QMainWindow
 {
@@ -85,6 +86,8 @@ class MainWindow final : public QMainWindow
     QAction* m_actionCloseWorld;
     QAction* m_actionImportWorld;
     QAction* m_actionExportWorld;
+    QAction* m_actionImportRollingStock;
+    std::unique_ptr<ImportRollingStock> m_importRollingStock;
     QMenu* m_menuWorld;
     QMenu* m_menuConnection;
     QAction* m_worldOnlineAction;
@@ -159,6 +162,7 @@ class MainWindow final : public QMainWindow
     void showAddInterfaceWizard();
     NewBoardWizard* showNewBoardWizard(const ObjectPtr& board);
     void showLuaScriptsList();
+    void importRollingStock();
 
   public slots:
     void connectToServer(const QString& url = QString());
