@@ -534,6 +534,19 @@ void Connection::send(std::unique_ptr<Message>& message, std::function<void(cons
   Q_ASSERT(message->isRequest());
   Q_ASSERT(!m_requestCallback.contains(message->requestId()));
   m_requestCallback[message->requestId()] = callback;
+  if(message->command() == Message::Command::ObjectCallMethod || message->command() == Message::Command::CallMethod)
+  {
+    // The response doesn't tell its result type, remember if it holds an object, see readCancelledResponse().
+    if(message->command() == Message::Command::ObjectCallMethod)
+    {
+      message->read<Handle>();
+    }
+    message->read<std::string_view>(); // method name or path
+    if(message->read<ValueType>() == ValueType::Object)
+    {
+      m_methodRequestsWithObjectResult.insert(message->requestId());
+    }
+  }
   QByteArray bytes(static_cast<const char*>(**message), message->size()); // Deep copy :(
   m_socket->sendBinaryMessage(bytes); // sendBinaryMessage only supports QByteArray
 }
@@ -801,6 +814,49 @@ void Connection::setState(State state)
   }
 }
 
+void Connection::readCancelledResponse(const Message& message)
+{
+  // The server sends an object in full only the first time, after that by handle only.
+  // So the objects in the response of a cancelled request must still be read, else the
+  // next response holding one of them can't be read (see also handle counter).
+  // The objects are released again as soon as they go out of scope.
+  switch(message.command())
+  {
+    case Message::Command::CreateObject:
+    case Message::Command::GetObject:
+    case Message::Command::ObjectGetObjectPropertyObject:
+    case Message::Command::ObjectGetObjectVectorPropertyObject:
+    case Message::Command::ObjectListGetObjects:
+      while(!message.endOfMessage())
+      {
+        readObject(message);
+      }
+      break;
+
+    case Message::Command::ObjectCallMethod:
+    case Message::Command::CallMethod:
+      if(m_methodRequestsWithObjectResult.contains(message.requestId()))
+      {
+        readObject(message);
+      }
+      break;
+
+    case Message::Command::BoardGetTileData:
+      while(!message.endOfMessage())
+      {
+        message.read<TileLocation>();
+        if(message.read<TileData>().isActive())
+        {
+          readObject(message);
+        }
+      }
+      break;
+
+    default:
+      break;
+  }
+}
+
 void Connection::processMessage(const std::shared_ptr<Message> message)
 {
   if(message->isResponse())
@@ -811,6 +867,11 @@ void Connection::processMessage(const std::shared_ptr<Message> message)
       it.value()(message);
       m_requestCallback.erase(it);
     }
+    else if(!message->isError()) // request was cancelled
+    {
+      readCancelledResponse(*message);
+    }
+    m_methodRequestsWithObjectResult.erase(message->requestId());
   }
   else if(message->isEvent())
   {

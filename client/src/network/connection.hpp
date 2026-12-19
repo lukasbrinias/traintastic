@@ -25,6 +25,7 @@
 #include <QObject>
 #include <memory>
 #include <unordered_map>
+#include <unordered_set>
 #include <optional>
 #include <QAbstractSocket>
 #include <QHostAddress>
@@ -94,9 +95,11 @@ class Connection : public QObject, public std::enable_shared_from_this<Connectio
     std::unordered_map<Handle, uint32_t> m_handleCounter;
     std::unordered_map<Handle, std::unique_ptr<Object>> m_requestForRelease;
     QMap<Handle, TableModel*> m_tableModels;
+    std::unordered_set<uint16_t> m_methodRequestsWithObjectResult;
 
     void setState(State state);
     void processMessage(const std::shared_ptr<Message> message);
+    void readCancelledResponse(const Message& message);
 
     ObjectPtr readObject(const Message &message);
     TableModelPtr readTableModel(const Message& message);
