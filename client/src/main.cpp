@@ -37,6 +37,7 @@
 #include "style/materialdarkstyle.hpp"
 #include "style/materiallightstyle.hpp"
 #include "theme/theme.hpp"
+#include "utils/crashdump.hpp"
 #include "wizard/introductionwizard.hpp"
 #include <traintastic/locale/locale.hpp>
 #include <traintastic/utils/standardpaths.hpp>
@@ -88,6 +89,10 @@ static void saveMissing(QDir path, const Locale& locale)
 
 int main(int argc, char* argv[])
 {
+#ifdef WIN32
+  installCrashDumpHandler(getLocalAppDataPath() / "traintastic" / "client" / "crashdumps");
+#endif
+
   QApplication::setOrganizationName("Traintastic");
   QApplication::setOrganizationDomain("traintastic.org");
   QApplication::setApplicationName("traintastic-client");

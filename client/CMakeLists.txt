@@ -130,12 +130,16 @@ target_link_libraries(traintastic-client PRIVATE LibArchive::LibArchive)
 if(WIN32)
   target_sources(traintastic-client PRIVATE ../shared/gfx/appicon.rc src/version.rc)
   set_property(TARGET traintastic-client PROPERTY WIN32_EXECUTABLE true)
+  target_link_libraries(traintastic-client PRIVATE dbghelp) # crash dump
 endif()
 
 ### COMPILER ###
 
 if(MSVC)
-
+  # Program database for release builds too, so crash dumps can be read:
+  target_compile_options(traintastic-client PRIVATE $<$<CONFIG:Release>:/Zi>)
+  # /DEBUG turns /OPT:REF and /OPT:ICF off, turn them on again:
+  set_property(TARGET traintastic-client APPEND_STRING PROPERTY LINK_FLAGS_RELEASE " /DEBUG /OPT:REF /OPT:ICF")
 else()
 
   if(NOT APPLE)
