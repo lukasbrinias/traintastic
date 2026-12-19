@@ -99,6 +99,10 @@ ConnectDialog::ConnectDialog(QWidget* parent, const QString& url) :
     m_server->setCurrentText(url);
     QTimer::singleShot(100, this, &ConnectDialog::connectClick);
   }
+  else if(const QString lastServer = GeneralSettings::instance().lastServer; !lastServer.isEmpty())
+  {
+    m_server->setCurrentText(lastServer);
+  }
 
   m_broadcastTimer.start(1000);
   broadcast();
@@ -228,6 +232,7 @@ void ConnectDialog::stateChanged()
 
     case Connection::State::Connected:
       m_status->setText(Locale::tr("qtapp.connect_dialog:connected"));
+      GeneralSettings::instance().lastServer.setValue(m_url.authority());
       QTimer::singleShot(300, this, &ConnectDialog::accept);
       break;
 

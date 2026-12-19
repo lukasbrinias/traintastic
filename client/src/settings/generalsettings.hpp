@@ -34,6 +34,7 @@ class GeneralSettings  : public SettingsBase
       , showIntroductionWizard{*this, "show_introduction_wizard", true}
       , language{*this, "language", "en-us"}
       , connectAutomaticallyToDiscoveredServer{*this, "connect_automatically_to_discovered_server", true}
+      , lastServer{*this, "last_server", ""}
     {
     }
 
@@ -47,6 +48,7 @@ class GeneralSettings  : public SettingsBase
     Setting<bool> showIntroductionWizard;
     Setting<QString> language;
     Setting<bool> connectAutomaticallyToDiscoveredServer;
+    Setting<QString> lastServer; //!< server the client last connected to, empty if none
 };
 
 #endif

@@ -182,7 +182,8 @@ int main(int argc, char* argv[])
   }
   else if(!mw.connection())
   {
-    mw.connectToServer(options.connectTo);
+    // without a server on the command line, reconnect to the last one used:
+    mw.connectToServer(!options.connectTo.isEmpty() ? options.connectTo : GeneralSettings::instance().lastServer.value());
   }
 
   const unsigned  int r = app.exec();
