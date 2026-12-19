@@ -37,6 +37,7 @@ class SubWindow : public QMdiSubWindow
     std::shared_ptr<Connection> m_connection;
     int m_requestId;
     QString m_id;
+    mutable QString m_worldUUID; //!< world the window belongs to, kept for the destructor
 
     void restoreSizeFromSettings();
 

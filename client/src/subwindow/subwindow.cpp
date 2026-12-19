@@ -43,6 +43,7 @@ SubWindow::SubWindow(SubWindowType type, std::shared_ptr<Connection> connection,
   : SubWindow(type, parent)
 {
   m_connection = std::move(connection);
+  m_worldUUID = m_connection->worldUUID();
   m_id = id;
 
   auto* spinner = new WaitingSpinnerWidget(this, true, false);
@@ -81,9 +82,12 @@ SubWindow::~SubWindow()
 
 QString SubWindow::settingsGroupName() const
 {
-  QString uuid = m_connection->worldUUID();
-  if(uuid.isEmpty())
-    uuid = "00000000-0000-0000-0000-000000000000";
+  // The world is remembered when the window gets its connection: the
+  // destructor runs after a world change (closeAllSubWindows() defers the
+  // delete), when the connection already holds the next world or none.
+  if(m_worldUUID.isEmpty())
+    m_worldUUID = m_connection->worldUUID();
+  const QString uuid = !m_worldUUID.isEmpty() ? m_worldUUID : QStringLiteral("00000000-0000-0000-0000-000000000000");
   return uuid + "/" + toString(m_type) + "/" + m_id;
 }
 
@@ -91,6 +95,8 @@ void SubWindow::setObject(const ObjectPtr& object)
 {
   connect(object.get(), &Object::dead, this, &SubWindow::close);
   m_connection = object->connection();
+  if(m_worldUUID.isEmpty())
+    m_worldUUID = m_connection->worldUUID();
   if(auto* property = object->getProperty("id"))
   {
     m_id = property->toString();
