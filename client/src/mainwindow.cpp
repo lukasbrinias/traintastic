@@ -450,35 +450,7 @@ MainWindow::MainWindow(QWidget* parent) :
       }
     );
     m_menuObjects->addAction(Theme::getIcon("clock"), Locale::tr("world:clock") + "...", [this](){ showObject("world.clock"); });
-    trainsAction = m_menuObjects->addAction(Theme::getIcon("train"), Locale::tr("world:trains") + "...",
-      [this]()
-      {
-        // FIXME: just a quick implementation to test if gives a better UX (position/size save/restore doesn't work yet, should extend SubWindow, but that needs a refactor then)
-        if(!m_trainAndRailVehiclesSubWindow)
-        {
-          m_trainAndRailVehiclesSubWindow = new QMdiSubWindow(this);
-          connect(m_trainAndRailVehiclesSubWindow, &QMdiSubWindow::destroyed, this,
-            [this](QObject* /*object*/)
-            {
-              m_trainAndRailVehiclesSubWindow = nullptr;
-            });
-          m_trainAndRailVehiclesSubWindow->setWindowFlags(m_trainAndRailVehiclesSubWindow->windowFlags() & ~Qt::WindowMaximizeButtonHint);
-          m_trainAndRailVehiclesSubWindow->setWindowTitle(Locale::tr("world:trains"));
-          auto* tabs = new QTabWidget(m_trainAndRailVehiclesSubWindow);
-          tabs->addTab(new ObjectEditWidget("world.trains"), Locale::tr("world:trains"));
-          tabs->addTab(new ObjectEditWidget("world.rail_vehicles"), Locale::tr("world:rail_vehicles"));
-          tabs->addTab(new ObjectEditWidget("world.throttles"), Locale::tr("hardware:throttles"));
-          m_trainAndRailVehiclesSubWindow->setWidget(tabs);
-          m_mdiArea->addSubWindow(m_trainAndRailVehiclesSubWindow);
-          m_trainAndRailVehiclesSubWindow->setAttribute(Qt::WA_DeleteOnClose);
-          m_trainAndRailVehiclesSubWindow->resize(500, 400);
-          m_trainAndRailVehiclesSubWindow->show();
-        }
-        else
-        {
-          m_mdiArea->setActiveSubWindow(m_trainAndRailVehiclesSubWindow);
-        }
-      });
+    trainsAction = m_menuObjects->addAction(Theme::getIcon("train"), Locale::tr("world:trains") + "...", this, &MainWindow::showTrainsAndRailVehicles);
     m_actionLuaScript = m_menuObjects->addAction(Theme::getIcon("lua"), Locale::tr("world:lua_scripts") + "...", this, &MainWindow::showLuaScriptsList);
 
     menu = menuBar()->addMenu(Locale::tr("qtapp.mainmenu:tools"));
@@ -698,6 +670,51 @@ void MainWindow::showLuaScriptsList()
   showObject("world.lua_scripts");
 }
 
+void MainWindow::showTrainsAndRailVehicles()
+{
+  // FIXME: just a quick implementation to test if gives a better UX (should extend SubWindow, but that needs a refactor then)
+  if(!m_trainAndRailVehiclesSubWindow)
+  {
+    m_trainAndRailVehiclesSubWindow = new QMdiSubWindow(this);
+    connect(m_trainAndRailVehiclesSubWindow, &QMdiSubWindow::destroyed, this,
+      [this](QObject* /*object*/)
+      {
+        m_trainAndRailVehiclesSubWindow = nullptr;
+      });
+    m_trainAndRailVehiclesSubWindow->setWindowFlags(m_trainAndRailVehiclesSubWindow->windowFlags() & ~Qt::WindowMaximizeButtonHint);
+    m_trainAndRailVehiclesSubWindow->setWindowTitle(Locale::tr("world:trains"));
+    auto* tabs = new QTabWidget(m_trainAndRailVehiclesSubWindow);
+    tabs->addTab(new ObjectEditWidget("world.trains"), Locale::tr("world:trains"));
+    tabs->addTab(new ObjectEditWidget("world.rail_vehicles"), Locale::tr("world:rail_vehicles"));
+    tabs->addTab(new ObjectEditWidget("world.throttles"), Locale::tr("hardware:throttles"));
+    m_trainAndRailVehiclesSubWindow->setWidget(tabs);
+    m_mdiArea->addSubWindow(m_trainAndRailVehiclesSubWindow);
+    m_trainAndRailVehiclesSubWindow->setAttribute(Qt::WA_DeleteOnClose);
+    m_trainAndRailVehiclesSubWindow->resize(500, 400);
+    m_trainAndRailVehiclesSubWindow->show();
+
+    // restore size and position, saved per world by saveWorldWorkspace():
+    if(m_world)
+    {
+      QSettings s;
+      s.beginGroup(m_world->getPropertyValueString("uuid"));
+      s.beginGroup(trainsAndRailVehiclesWorkspaceId);
+      if(const QSize size = s.value("size", QSize()).toSize(); size.isValid())
+      {
+        m_trainAndRailVehiclesSubWindow->resize(size);
+      }
+      if(s.contains("pos"))
+      {
+        m_trainAndRailVehiclesSubWindow->move(s.value("pos").toPoint());
+      }
+    }
+  }
+  else
+  {
+    m_mdiArea->setActiveSubWindow(m_trainAndRailVehiclesSubWindow);
+  }
+}
+
 void MainWindow::connectToServer(const QString& url)
 {
   if(m_connection)
@@ -834,6 +851,11 @@ void MainWindow::worldChanged()
       {
         for(const auto& subWindowId : subWindowIds)
         {
+          if(subWindowId == trainsAndRailVehiclesWorkspaceId)
+          {
+            showTrainsAndRailVehicles();
+            continue;
+          }
           const auto v = subWindowId.split('/');
           if(v.size() == 2)
           {
@@ -1034,7 +1056,17 @@ void MainWindow::saveWorldWorkspace()
   }
   QSettings s;
   s.beginGroup(m_world->getPropertyValueString("uuid"));
-  s.setValue("sub_windows", QVariant::fromValue(m_subWindows.keys()));
+  QStringList subWindowIds = m_subWindows.keys();
+  if(m_trainAndRailVehiclesSubWindow)
+  {
+    // not a SubWindow, so it doesn't save its own size and position:
+    subWindowIds.append(trainsAndRailVehiclesWorkspaceId);
+    s.beginGroup(trainsAndRailVehiclesWorkspaceId);
+    s.setValue("size", m_trainAndRailVehiclesSubWindow->size());
+    s.setValue("pos", m_trainAndRailVehiclesSubWindow->pos());
+    s.endGroup();
+  }
+  s.setValue("sub_windows", QVariant::fromValue(subWindowIds));
 }
 
 void MainWindow::showAbout()

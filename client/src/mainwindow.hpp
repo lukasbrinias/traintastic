@@ -74,6 +74,7 @@ class MainWindow final : public QMainWindow
     ServerLogWidget* m_serverLog;
     QMdiSubWindow* m_clockWindow = nullptr;
     QMap<QString, SubWindow*> m_subWindows;
+    static constexpr auto trainsAndRailVehiclesWorkspaceId = "trains_and_rail_vehicles"; //!< id in the saved workspace, not an object id
     QMdiSubWindow* m_trainAndRailVehiclesSubWindow = nullptr;
     BlockHighlight* m_blockHighlight;
     // Main menu:
@@ -159,6 +160,7 @@ class MainWindow final : public QMainWindow
     void showAddInterfaceWizard();
     NewBoardWizard* showNewBoardWizard(const ObjectPtr& board);
     void showLuaScriptsList();
+    void showTrainsAndRailVehicles();
 
   public slots:
     void connectToServer(const QString& url = QString());
