@@ -21,6 +21,7 @@
  */
 
 #include "tcpiohandler.hpp"
+#include <algorithm>
 #include <boost/asio/write.hpp>
 #include "../kernel.hpp"
 #include "../messages.hpp"
@@ -35,6 +36,7 @@ TCPIOHandler::TCPIOHandler(Kernel& kernel, std::string hostname, uint16_t port)
   , m_hostname{std::move(hostname)}
   , m_port{port}
   , m_socket{m_kernel.ioContext()}
+  , m_responseTimer{m_kernel.ioContext()}
 {
   m_extraHeader = true;
 }
@@ -83,10 +85,12 @@ void TCPIOHandler::start()
 void TCPIOHandler::stop()
 {
   boost::system::error_code ec;
+  m_responseTimer.cancel();
   m_socket.cancel(ec);
   m_socket.close(ec);
   // ignore errors
   m_connected = false;
+  m_waitingForResponse = false;
 }
 
 void TCPIOHandler::read()
@@ -113,25 +117,43 @@ void TCPIOHandler::read()
 
 void TCPIOHandler::write()
 {
-  if(m_writeBufferOffset == 0 || !m_connected)
+  if(m_writeBufferOffset == 0 || !m_connected || m_waitingForResponse)
   {
     return;
   }
 
-  m_socket.async_write_some(boost::asio::buffer(m_writeBuffer.data(), m_writeBufferOffset),
-    [this](const boost::system::error_code& ec, std::size_t bytesTransferred)
-    {
-      if(!ec)
-      {
-        m_writeBufferOffset -= bytesTransferred;
+  // The interface takes one command at a time: until it has answered, no other
+  // command may be sent, unless the answer is 5 seconds overdue (Lenz LAN/USB
+  // interface 23151 manual, 1.3). Commands sent back to back are rejected with
+  // "01 01", even in separate TCP segments.
+  const size_t extraHeaderSize = m_extraHeader ? 2 : 0;
+  const auto* message = reinterpret_cast<const Message*>(m_writeBuffer.data() + extraHeaderSize);
+  const size_t length = std::min({m_writeBufferOffset, extraHeaderSize + message->size(), m_sendBuffer.size()});
 
-        if(m_writeBufferOffset > 0)
-        {
-          memmove(m_writeBuffer.data(), m_writeBuffer.data() + bytesTransferred, m_writeBufferOffset);
-          write();
-        }
+  // Take the command out of the write buffer now, its answer can arrive before the write completes:
+  memcpy(m_sendBuffer.data(), m_writeBuffer.data(), length);
+  m_writeBufferOffset -= length;
+  if(m_writeBufferOffset > 0)
+  {
+    memmove(m_writeBuffer.data(), m_writeBuffer.data() + length, m_writeBufferOffset);
+  }
+
+  m_waitingForResponse = true;
+  m_responseTimer.expires_after(responseTimeout);
+  m_responseTimer.async_wait(
+    [this, sendCount=++m_sendCount](const boost::system::error_code& ec)
+    {
+      if(!ec && m_waitingForResponse && sendCount == m_sendCount)
+      {
+        m_waitingForResponse = false;
+        write();
       }
-      else if(ec != boost::asio::error::operation_aborted)
+    });
+
+  boost::asio::async_write(m_socket, boost::asio::buffer(m_sendBuffer.data(), length),
+    [this](const boost::system::error_code& ec, std::size_t /*bytesTransferred*/)
+    {
+      if(ec && ec != boost::asio::error::operation_aborted)
       {
         EventLoop::call(
           [this, ec]()
@@ -141,6 +163,16 @@ void TCPIOHandler::write()
           });
       }
     });
+}
+
+void TCPIOHandler::commandResponseReceived()
+{
+  if(m_waitingForResponse)
+  {
+    m_responseTimer.cancel();
+    m_waitingForResponse = false;
+    write();
+  }
 }
 
 }

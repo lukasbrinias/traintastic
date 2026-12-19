@@ -45,6 +45,7 @@ class HardwareIOHandler : public IOHandler
 
     void processRead(size_t bytesTransferred);
     virtual void write() = 0;
+    virtual void commandResponseReceived() {} //!< called for each message prepended by [FF FE]
 
   public:
     bool send(const Message& message) final;

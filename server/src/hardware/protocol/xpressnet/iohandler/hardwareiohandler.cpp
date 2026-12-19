@@ -38,7 +38,7 @@ HardwareIOHandler::HardwareIOHandler(Kernel& kernel)
 
 bool HardwareIOHandler::send(const Message& message)
 {
-  if(m_writeBufferOffset + message.size() > m_writeBuffer.size())
+  if(m_writeBufferOffset + (m_extraHeader ? 2 : 0) + message.size() > m_writeBuffer.size())
     return false;
 
   const bool wasEmpty = m_writeBufferOffset == 0;
@@ -67,6 +67,7 @@ void HardwareIOHandler::processRead(size_t bytesTransferred)
   {
     const Message* message = nullptr;
     size_t drop = 0;
+    bool commandResponse = false;
 
     if(m_extraHeader) // each message is prepended by [FF FE] or [FF FD]
     {
@@ -78,6 +79,7 @@ void HardwareIOHandler::processRead(size_t bytesTransferred)
             message->size() <= bytesTransferred &&
             isChecksumValid(*message))
         {
+          commandResponse = (pos[1] == std::byte{0xFE});
           pos += 2;
           bytesTransferred -= 2;
           break;
@@ -117,6 +119,10 @@ void HardwareIOHandler::processRead(size_t bytesTransferred)
       m_kernel.receive(*message);
       pos += message->size();
       bytesTransferred -= message->size();
+      if(commandResponse)
+      {
+        commandResponseReceived();
+      }
     }
     else
       break;

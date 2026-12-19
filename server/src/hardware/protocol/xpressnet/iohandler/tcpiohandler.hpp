@@ -24,21 +24,30 @@
 #define TRAINTASTIC_SERVER_HARDWARE_PROTOCOL_XPRESSNET_IOHANDLER_TCPIOHANDLER_HPP
 
 #include "hardwareiohandler.hpp"
+#include <chrono>
 #include <boost/asio/ip/tcp.hpp>
+#include <boost/asio/steady_timer.hpp>
 
 namespace XpressNet {
 
 class TCPIOHandler final : public HardwareIOHandler
 {
   private:
+    static constexpr auto responseTimeout = std::chrono::seconds(5);
+
     const std::string m_hostname;
     const uint16_t m_port;
     boost::asio::ip::tcp::socket m_socket;
     boost::asio::ip::tcp::endpoint m_endpoint;
+    boost::asio::steady_timer m_responseTimer;
+    std::array<std::byte, 32> m_sendBuffer;
+    uint32_t m_sendCount = 0;
     bool m_connected = false;
+    bool m_waitingForResponse = false;
 
     void read();
     void write() final;
+    void commandResponseReceived() final;
 
   public:
     TCPIOHandler(Kernel& kernel, std::string hostname, uint16_t port);
