@@ -3497,7 +3497,7 @@
     },
     {
         "term": "wizard.new_world.finalization:text",
-        "definition": "Basic world properties are now set, you can always change them later via the menu: World -> Properties."
+        "definition": "Basic world properties are now set, you can always change them later via the menu: World -> Properties. Next, add the interface that connects Traintastic to your command station."
     },
     {
         "term": "wizard.new_world.finalization:title",

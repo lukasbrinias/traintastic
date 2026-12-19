@@ -55,6 +55,7 @@
 #include "../widget/tile/tilewidget.hpp"
 #include "../widget/throttle/throttlebutton.hpp"
 #include "../widget/throttle/throttlewidget.hpp"
+#include "../wizard/addinterfacewizard.hpp"
 #include "../wizard/newboardwizard.hpp"
 #include "../wizard/newworldwizard.hpp"
 #include "../wizard/page/propertypage.hpp"
@@ -197,6 +198,17 @@ void ScreenShotDialog::start()
     {
       saveDialogImage(m_mainWindow.m_wizard.newWorld.get(), QStringLiteral("getting-started/new-world-wizard-finish.png"));
       m_mainWindow.m_wizard.newWorld->accept();
+      return true;
+    });
+  m_steps.push(
+    [this]()
+    {
+      // accepting the new world wizard opens the add interface wizard, close it:
+      if(!m_mainWindow.m_wizard.addInterface)
+      {
+        return false;
+      }
+      m_mainWindow.m_wizard.addInterface->reject();
       return true;
     });
 

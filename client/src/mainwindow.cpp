@@ -67,6 +67,7 @@
 
 
 #include <QDesktopServices>
+#include <QTimer>
 #include <traintastic/locale/locale.hpp>
 #include <traintastic/copyright.hpp>
 #include <version.hpp>
@@ -855,9 +856,14 @@ void MainWindow::worldChanged()
     m_newWorldRequested = false;
     m_wizard.newWorld = std::make_unique<NewWorldWizard>(m_world, this);
     connect(m_wizard.newWorld.get(), &NewWorldWizard::finished,
-      [this]()
+      [this](int result)
       {
         m_wizard.newWorld.release()->deleteLater();
+        if(result == QDialog::Accepted)
+        {
+          // a new world needs an interface before it can do anything:
+          QTimer::singleShot(0, this, &MainWindow::showAddInterfaceWizard);
+        }
       });
     m_wizard.newWorld->open();
   }
