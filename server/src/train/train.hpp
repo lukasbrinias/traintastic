@@ -87,6 +87,7 @@ class Train : public IdObject
   protected:
     void addToWorld() override;
     void destroying() override;
+    void load(WorldLoader& loader, const nlohmann::json& data) override;
     void loaded() override;
     void worldEvent(WorldState state, WorldEvent event) override;
 
@@ -109,6 +110,7 @@ class Train : public IdObject
     Property<bool> overrideWeight;
     Property<double> accelerationRate;
     Property<double> brakingRate;
+    Property<bool> decoderSpeedRamp; //!< decoder ramps the speed itself, send the target speed at once
     ObjectProperty<TrainVehicleList> vehicles;
     Property<bool> powered;
     Property<bool> active;

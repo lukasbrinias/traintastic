@@ -156,6 +156,12 @@ Train::Train(World& world, std::string_view _id) :
     }},
   accelerationRate{this, "acceleration_rate", accelerationRateDefault, PropertyFlags::ReadWrite | PropertyFlags::Store | PropertyFlags::ScriptReadOnly},
   brakingRate{this, "braking_rate", brakingRateDefault, PropertyFlags::ReadWrite | PropertyFlags::Store | PropertyFlags::ScriptReadOnly},
+  decoderSpeedRamp{this, "decoder_speed_ramp", true, PropertyFlags::ReadWrite | PropertyFlags::Store | PropertyFlags::ScriptReadOnly,
+    [this](bool value)
+    {
+      Attributes::setEnabled(accelerationRate, !value);
+      Attributes::setEnabled(brakingRate, !value);
+    }},
   vehicles{this, "vehicles", nullptr, PropertyFlags::ReadOnly | PropertyFlags::Store | PropertyFlags::SubObject},
   powered{this, "powered", false, PropertyFlags::ReadOnly | PropertyFlags::NoStore | PropertyFlags::ScriptReadOnly},
   active{this, "active", false, PropertyFlags::ReadWrite | PropertyFlags::StoreState | PropertyFlags::ScriptReadOnly,
@@ -238,6 +244,10 @@ Train::Train(World& world, std::string_view _id) :
   Attributes::addStep(brakingRate, brakingRateStep);
   Attributes::addUnit(brakingRate, Unit::meterPerSecondSquared);
   m_interfaceItems.add(brakingRate);
+
+  m_interfaceItems.add(decoderSpeedRamp);
+  Attributes::addEnabled(accelerationRate, !decoderSpeedRamp);
+  Attributes::addEnabled(brakingRate, !decoderSpeedRamp);
 
   m_interfaceItems.add(vehicles);
 
@@ -379,12 +389,29 @@ void Train::destroying()
   IdObject::destroying();
 }
 
+void Train::load(WorldLoader& loader, const nlohmann::json& data)
+{
+  if(!data.contains("decoder_speed_ramp"))
+  {
+    // trains saved before the setting existed keep Traintastic's own speed ramp:
+    nlohmann::json dataCopy = data;
+    dataCopy["decoder_speed_ramp"] = false;
+    IdObject::load(loader, dataCopy);
+  }
+  else
+  {
+    IdObject::load(loader, data);
+  }
+}
+
 void Train::loaded()
 {
   IdObject::loaded();
 
   Attributes::setEnabled(length, overrideLength);
   Attributes::setEnabled(weight, overrideWeight);
+  Attributes::setEnabled(accelerationRate, !decoderSpeedRamp);
+  Attributes::setEnabled(brakingRate, !decoderSpeedRamp);
 
   auto self = shared_ptr<Train>();
   for(auto& vehicle : *vehicles)
@@ -451,7 +478,12 @@ void Train::updateSpeed()
   double currentSpeed = speed.getValue(SpeedUnit::MeterPerSecond);
 
   double acceleration = 0;
-  if(m_speedState == SpeedState::Accelerate)
+  if(decoderSpeedRamp)
+  {
+    // the decoder ramps the speed itself, go to the target speed at once
+    currentSpeed = targetSpeed;
+  }
+  else if(m_speedState == SpeedState::Accelerate)
   {
     //! \todo add realistic acceleration
     acceleration = accelerationRate; // m/s^2

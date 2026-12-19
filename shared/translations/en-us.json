@@ -3076,6 +3076,10 @@
         "definition": "Braking rate"
     },
     {
+        "term": "train:decoder_speed_ramp",
+        "definition": "Decoder speed ramp"
+    },
+    {
         "term": "train:length",
         "definition": "Length"
     },
