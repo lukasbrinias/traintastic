@@ -632,7 +632,8 @@ jobs:
 
   deploy:
     name: Deploy to website
-    if: ${{ github.event_name == 'push' }}
+    # deploys with this repository's secrets, which forks don't have
+    if: ${{ github.event_name == 'push' && github.repository == 'traintastic/traintastic' }}
     runs-on: ubuntu-latest
     needs: [package-innosetup, build-server, build-client, build-data, build-manual, package-appimages]
 
@@ -697,7 +698,8 @@ jobs:
 
   update-readme-contributors:
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/master'
+    # updates this repository's README; a fork has no reason to
+    if: github.ref == 'refs/heads/master' && github.repository == 'traintastic/traintastic'
     name: Update contributers in README.md
     steps:
         - name: Update contribute list
